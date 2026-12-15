@@ -17,9 +17,9 @@ once order volume justifies it. `Materio_Cost_Model.xlsx` holds the scale-up cos
 |---|---|
 | Client budget for development and testing | ₹70,000 (4 weeks minimum, 6 weeks maximum) |
 | Payment schedule offered to client | 30% at start (₹21,000), 40% after roles and admin demo (₹28,000), 30% on go-live (₹21,000) |
-| Managed hosting quoted to client | ₹3,000 per month, flat |
-| Your hosting cost (2 GB VPS) | about ₹1,580 per month (section 9) |
-| Your hosting margin (2 GB VPS) | about ₹1,420 per month, about ₹17,000 per year |
+| Managed hosting quoted to client | ₹4,000 per month, flat (4 GB server) |
+| Your hosting cost (4 GB VPS) | about ₹2,935 per month (section 9) |
+| Your hosting margin (4 GB VPS) | about ₹1,065 per month, about ₹12,800 per year |
 | Warranty offered | 30 days of bug fixes after go-live |
 
 Exchange rate used everywhere: **₹96 per USD** `[A]`. Re-check before buying.
@@ -29,12 +29,12 @@ Exchange rate used everywhere: **₹96 per USD** `[A]`. Re-check before buying.
 ## 2. Scope of phase 1
 
 **In scope**
-1. **Customer ordering**: browse catalog, cart, place order, order history and live status. Mobile-friendly web app installable as a PWA. No app-store release.
+1. **Customer ordering**: browse catalog, cart, place order, order history and live status. Mobile-friendly web app (PWA) **plus an Android app on Google Play** that uses the same backend.
 2. **Admin panel** for internal team and owners: products and categories, vendors, customers, orders, basic reports.
 3. **Role-based access control (RBAC)**: owners create roles and choose permissions; create internal users, agents and vendor logins from roles; vendors see only their own data.
 4. **Delivery**: status updated manually from the admin panel, plus a tiny delivery-partner web page (assigned orders, Picked up, Delivered, OTP or photo).
 
-**Out of scope (phase 2 and later)**: automatic dispatch, route optimisation, live rider tracking, native Android/iOS apps,
+**Out of scope (phase 2 and later)**: automatic dispatch, route optimisation, live rider tracking, iOS app,
 online payments via Razorpay (can be switched on if the client wants it sooner, see open items), multi-city, microservices.
 
 **Gap to raise with the client.** Selling goods in India normally needs GST tax invoices. They are **not** in the estimate.
@@ -85,7 +85,7 @@ Internet → Cloudflare DNS → VPS (India region)
 ```
 
 - **Modular monolith.** Folders for identity, catalog, orders, vendors, delivery, reporting. Modules talk through functions, not each other's tables, so they can be split out later.
-- **Sizing.** A 2 GB server runs this at launch volume, but that is an estimate `[A]`. Add swap, set memory limits per container and measure before the first real orders. Move to 4 GB if memory is tight (see cost impact in section 9).
+- **Sizing.** The quote is based on a **4 GB** server, which gives Postgres, the app and the Android backend more headroom than 2 GB `[A]`. Still add swap, set memory limits per container and measure before the first real orders.
 - **Staging.** Use the Oracle free tier or a second small compose project for staging only, never for live orders.
 
 ---
@@ -104,6 +104,7 @@ Internet → Cloudflare DNS → VPS (India region)
 | Maps | Leaflet with OpenStreetMap tiles and pin-drop address | Free. Google Maps is optional; its India pricing and free tier are in section 12 |
 | Payments | COD and manual UPI at launch | Razorpay later: 2% plus 18% GST per online payment, no setup fee or AMC `[V]` |
 | Notifications | WhatsApp click-to-chat links and email at first | SMS OTP only after DLT registration |
+| Android app | Capacitor (or Expo) wrapper around the same customer web app, with native push notifications (Firebase Cloud Messaging) | Google Play policy may reject apps that are only a website in a shell `[A]`, so push notifications and other native features are included on purpose. Check current policy. Google Play developer account is a one-time $25 `[A]`, ideally in the client's name |
 | Files | Local disk or Cloudflare R2 for images | R2 free tier size not verified `[A]` |
 | Deploy | Docker Compose, Caddy, GitHub Actions | Single VPS |
 
@@ -174,7 +175,7 @@ optional two-factor for owners, no secrets in the repository.
 - **Manual flow**: staff assign a partner in the admin panel. The partner opens a mobile web page, sees only their orders, taps Picked up, then Delivered.
 - **Proof**: a 4-digit OTP is shown on the customer's order page and entered by the partner. This works without SMS. A photo upload is the fallback.
 - **No live tracking** in phase 1. Optional later: partner shares location while on a delivery.
-- **PWA limits**: installable on Android Chrome and iOS Safari; background location and reliable push notifications are weaker than native apps, especially on iOS `[A]`. That is the main reason to move to native apps in phase 2.
+- **Platforms**: customers on Android use the Play Store app (with push notifications); iPhone users use the PWA in Safari. Web push on iOS is weaker than native, so an iOS app is a phase 2 item `[A]`. Delivery partners use the mobile web page; background location is not needed because there is no live tracking.
 
 ---
 
@@ -185,12 +186,12 @@ optional two-factor for owners, no secrets in the repository.
 | Option | Monthly | Status | Verdict |
 |---|---|---|---|
 | Oracle Cloud Always Free | ₹0 | Idle rule: an instance can be reclaimed if its 95th-percentile CPU stays under 20% over 7 days `[V]`. Reports of 2026 cuts to the Ampere allowance conflict `[S]` | Dev/staging only |
-| **VPS 2 GB** (AWS Lightsail Small, $12 with public IPv4 `[V]`; IPv6-only $10) | about ₹1,150 + 18% GST | Lightsail Mumbai plans include half the data allowance of the listed bundles `[V]`. Confirm the Mumbai price in the console, since docs and pages differed | **Recommended start** |
-| VPS 4 GB (Lightsail Medium, $24 `[V]`) | about ₹2,300 + GST | | Upgrade when memory is tight |
+| VPS 2 GB (AWS Lightsail Small, $12 with public IPv4 `[V]`; IPv6-only $10) | about ₹1,150 + 18% GST | Lightsail Mumbai plans include half the data allowance of the listed bundles `[V]`. Confirm the Mumbai price in the console, since docs and pages differed | Too tight now that the Android backend is added |
+| **VPS 4 GB** (Lightsail Medium, $24 `[V]`) | about ₹2,300 + 18% GST | | **Recommended (quoted to client)** |
 | DigitalOcean Bangalore | about $12 for 2 GB `[S]` | Per-plan Bangalore prices not confirmed | Comparable alternative |
 | Supabase Pro | $25, about ₹2,400 `[V]` | Free plan pauses inactive projects after about a week `[S]`; you still need app hosting | Not needed for this design |
 | E2E Networks | about ₹3,400 + GST `[S]` (rival's page) | Data centres Delhi NCR and Chennai, not Mumbai `[V]` | INR billing, but dearer |
-| In-house server | static IP ₹200 to 1,500 per month `[S]` plus electricity, UPS and hardware | No verified power or uptime data | **Not recommended**: no saving over a ₹1,150 VPS, and outages lose orders |
+| In-house server | static IP ₹200 to 1,500 per month `[S]` plus electricity, UPS and hardware | No verified power or uptime data | **Not recommended**: no saving over a ₹2,300 VPS, and outages lose orders |
 
 ### Server checklist
 1. Ubuntu LTS, SSH key login only, root login disabled.
@@ -203,26 +204,29 @@ optional two-factor for owners, no secrets in the repository.
 8. Secrets in environment files outside the repository.
 9. Deploy via GitHub Actions to the server, with a documented rollback command.
 
-### Your monthly cost (2 GB plan, ₹96 per USD)
+### Your monthly cost (4 GB plan, ₹96 per USD)
 
 | Item | ₹ |
 |---|---|
-| VPS 2 GB ($12) | 1,152 |
-| GST on cloud bill (18%) `[A]` | 207 |
+| VPS 4 GB ($24) | 2,304 |
+| GST on cloud bill (18%) `[A]` | 415 |
 | Domain (about ₹800 per year) | 67 |
 | Backups, DNS, monitoring | 150 |
-| **Your cost** | **1,576** |
-| **Client pays** | **3,000** |
-| **Margin** | **1,424 (about 47% of the price)** |
+| **Your cost** | **2,935** |
+| **Client pays** | **4,000** |
+| **Margin** | **1,065 (about 27% of the price)** |
+
+Per year: cost about ₹35,200, client pays ₹48,000, margin about ₹12,800.
 
 **Watch-outs**
-- **4 GB plan**: $24 × 96 = ₹2,304, plus GST ₹415, domain ₹67 and backups ₹150 = **about ₹2,935**. At a ₹3,000 flat fee your margin nearly disappears, so quote an upgrade fee in advance (the client proposal already says upgrades are quoted before any change).
-- **GST on your invoice**: if the ₹3,000 is GST-inclusive and you are GST-registered, about ₹458 of it is output GST, partly offset by input credit on the cloud bill. Ask your accountant. The client document does not state GST either way.
-- **Exchange rate**: each ₹5 move in the dollar rate changes the 2 GB server cost by roughly ₹70.
-- **`Materio_Cost_Model.xlsx`**: the `Lean MVP` sheet defaults to a 30% markup (₹2,050). To mirror a ₹3,000 quote, set the markup on the Inputs sheet to about 90%.
+- **Margin is thinner than on the earlier 2 GB plan** (which would have left about ₹1,424 on ₹3,000 and ₹2,424 on ₹4,000). If you start on 2 GB to save cost, your cost is about ₹1,576 and the margin on ₹4,000 is about ₹2,424, but you risk memory problems once the Android app is live. Measure before choosing.
+- **An 8 GB plan is not priced here.** If it is needed, quote an upgrade fee in advance; the client proposal already says upgrades are quoted before any change.
+- **GST on your invoice**: if the ₹4,000 is GST-inclusive and you are GST-registered, about ₹610 of it is output GST, partly offset by input credit on the cloud bill. Ask your accountant. The client documents do not state GST either way.
+- **Exchange rate**: each ₹5 move in the dollar rate changes the 4 GB server cost by roughly ₹140 including GST.
+- **`Materio_Cost_Model.xlsx`**: the `Lean MVP` sheet is set to the 4 GB plan with a 36% hosting markup, which gives about ₹4,000. Change the plan switch or the markup on the Inputs sheet to test other cases.
 
 ### Variable costs outside hosting (client pays directly or you pass through)
-Razorpay about 2% plus GST per online payment, none for COD `[V]`; SMS about ₹0.13 to 0.25 each `[S]` plus DLT registration; WhatsApp message fees `[A]`; Apple $99 per year and Google $25 one-time only if native apps are built `[A]`.
+Razorpay about 2% plus GST per online payment, none for COD `[V]`; SMS about ₹0.13 to 0.25 each `[S]` plus DLT registration; WhatsApp message fees `[A]`; Google Play developer account $25 one-time (needed now for the Android app, client pays); Apple $99 per year only if an iOS app is built later `[A]`.
 
 ---
 
@@ -233,14 +237,15 @@ Razorpay about 2% plus GST per online payment, none for COD `[V]`; SMS about ₹
 | 1 | Repo, CI, server, database, auth, roles, permissions, users | Login, permission matrix, escalation attempts, disabled users |
 | 2 | Admin panel: products, vendors, customers, orders, basic reports | CRUD, vendor-scoped views, audit log entries |
 | 3 | Customer app: catalog, cart, checkout (COD, UPI manual), order history and status | Full order flows on Android Chrome and iOS Safari |
-| 4 | Delivery page, OTP and photo proof, end-to-end tests, fixes, go-live | Whole lifecycle, backup restore, rollback |
-| 5 to 6 | Buffer for client feedback and fixes | Retest changed areas |
+| 4 | Android app (wrapper, push notifications, signing, store listing), delivery page, OTP and photo proof, end-to-end tests, fixes, go-live of web and admin | Whole lifecycle, backup restore, rollback, Android app on a real device |
+| 5 to 6 | Google Play review (time set by Google), client feedback and fixes | Retest changed areas |
 
 **Test checklist you run yourself**
 - Every role: log in and confirm it can do only what was granted. Try URLs and API calls directly, not just buttons.
 - A vendor user cannot see another vendor's orders by changing an ID in the URL.
 - A user cannot create a role or user with more permission than they hold.
 - Cancel, reject and double-submit cases for orders (double-click on place order must not create two).
+- Android app: install from a signed build, login, order, push notification, back button and rotation behaviour.
 - Large order, many items, long addresses, Hindi or other non-English text.
 - Slow network and small screens (₹8,000-class Android phone).
 - Backup and restore on a clean server.
@@ -256,10 +261,12 @@ Razorpay about 2% plus GST per online payment, none for COD `[V]`; SMS about ₹
 | Data loss | Off-server nightly backups and restore tests |
 | Scope creep inside ₹70,000 | Written scope, one feedback round per milestone, changes quoted separately |
 | Client decisions arrive late | Ask the five open questions in week 1; the timeline is conditional on them |
-| Memory pressure on 2 GB | Limits, swap, measure early; upgrade fee agreed in advance |
+| Memory pressure on the 4 GB server | Limits, swap, measure early; upgrade fee agreed in advance |
 | Missing GST invoices | Raise now; add a simple invoice PDF if needed |
 | Personal data (phone, addresses) | Collect only what is needed, show a privacy notice, allow deletion. India's DPDP Act core duties apply from about May 2027 `[S]`; build consent and deletion in from the start |
-| PWA limits on iOS | Set expectations; native apps are the phase 2 answer |
+| Google Play rejection or delay | Include native push notifications, follow store policy, create the developer account in week 1 (new accounts may need verification time `[A]`), keep the review in the buffer weeks |
+| iOS users only get the PWA | Set expectations; an iOS app is phase 2 |
+| Android app adds effort inside a fixed ₹70,000 | Estimate rebalanced (Android ₹8,000); keep it a thin wrapper and avoid custom native features |
 
 ---
 
@@ -268,9 +275,9 @@ Razorpay about 2% plus GST per online payment, none for COD `[V]`; SMS about ₹
 Move to the next step when you see any of these sustained: memory above about 80%, CPU above about 70%, database slow queries,
 or the client wanting live tracking or dispatch.
 
-1. Resize the VPS (2 GB → 4 GB).
+1. Resize the VPS (4 GB → 8 GB, priced and quoted to the client first).
 2. Move Postgres to a managed database and add a second app server.
-3. Native apps (Capacitor or Expo) against the same API.
+3. iOS app and richer native features against the same API.
 4. PostGIS, OSRM/VROOM dispatch, live tracking and SLA timers from `ARCHITECTURE.md`.
 5. Razorpay, SMS OTP and WhatsApp notifications as volume and budget allow.
 
@@ -287,7 +294,8 @@ Pro-tier calls $3.00 per 1,000 after 35,000 free. Legacy APIs are being replaced
 4. Launch city and delivery area.
 5. Role list the client expects first.
 6. GST invoices in or out of scope.
-7. Is ₹3,000 per month GST-inclusive?
+9. Who owns the Google Play developer account, and who supplies app name, logo and store text?
+7. Is ₹4,000 per month GST-inclusive?
 8. Who owns backups and server maintenance after handover?
 
 ---
